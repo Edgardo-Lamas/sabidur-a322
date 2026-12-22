@@ -665,7 +665,7 @@ npm run dev
 |---|---|---|
 | Monte Moríah (plataforma) | Abraham + David | 2 Cr 3:1 · Gn 22 |
 | Debir — Lugar Santísimo | 20×20×20 codos, cubo perfecto | 1 R 6:16-20 |
-| Querubines (esfinge fenicio-cananea) | 10 codos, alas 5c | 1 R 6:23-28 |
+| Querubines (forma humana, túnica y dos alas) | 10 codos, alas 5c | 1 R 6:23-28 · Ez 1:5 |
 | Arca del Pacto | Propiciatorio = tipo de Cristo | Ro 3:25 |
 | Hekal — Lugar Santo | Oro de Parvaim | 2 Cr 3:5-6 |
 | Altar del incienso | Intercesión perpétua | Ap 8:3-4 |
@@ -707,6 +707,14 @@ rock_wall              → suelo del atrio (ground)
 - [x] **Cámaras Yatsía re-leídas como basamento escalonado**: abren contra la cara externa (x=15, z=-35), pisos 5/6/7 codos flarando hacia arriba. Huella externa: bloque **30 c**, con cámaras **~44 c** (antes 22.8 / 35). Todo lo dependiente reubicado: almenas (`battlements` a ±12.5), techos (Hekal 31, Ulam 30), fachada Ulam (30, vano 11c), ventanas clerestory (±15.1), escalones (Ulam 32).
 - [x] **Portones de bronce en ambos atrios** (`courtGate`) — 2 Cr 4:9. Ver Pendientes.
 - Nota de verificación: el ancho "angosto" original (20 c interior, 1 R 6:2) NO era un bug — el templo era alto y estrecho. El engrosado da presencia sin violar esa medida.
+
+### Querubines del Debir (2026-12-22)
+- **Modelo:** `public/templo/querubin.glb` (445 KB, Draco, 113.000 caras, compartido por los dos). 1 unidad = 1 codo, mira a +z. **Cuerpo de 6,4 codos; los 10 de 1 R 6:26 se miden hasta la punta del ala exterior en alto** (con el cuerpo de 10 y alas de 5 se veía desproporcionado: lo marcó Edgardo). 9,7 de punta a punta; el de x negativo va espejado (`scale.x`). Centros en x=±4,85: las alas se tocan sobre el Arca y llegan a la pared (1 R 6:27).
+- **Cómo se hizo:** imagen con FLUX schnell → cuerpo y cabeza por separado con Hunyuan3D 2.1 → unión, alas pluma por pluma y sombra horneada en color de vértice con Blender. Fuentes y script `armar.py` en `docs/templo-refs/querubin-fuente/` (fuera de git).
+- La información al pasar el mouse va en cajas invisibles (`hov`), no en la malla: el raycast sobre 113.000 caras pesa.
+- **Querubines del propiciatorio:** `public/templo/querubin-arca.glb` (39.000 caras), arrodillados e inclinados, alas que se tocan (Éx 25:18-20). Es el mismo cuerpo doblado en Blender (`arca.py`). Largo 1, origen en la punta de las alas: los dos se ubican en el centro del Arca.
+- **El Arca está en su medida bíblica** (2,5 × 1,5 × 1,5 codos): el grupo se dibuja a 1,5 y se escala a 1/1,5. Botón «El Arca» (preset `arc`).
+- **Sigue con el diseño anterior:** el friso de las paredes (`sphinxRelief`, esfinge con nemes).
 
 ### Pendientes
 - [x] **Portones de bronce en las entradas de los atrios** (2 Cr 4:9) — hecho: función `courtGate(cz,openW,wallH,hover)`, dos hojas de bronce con tachones + tirador de anillo. Interior en z=138 (vano 18c), gran atrio en z=200 (vano 28c). Bronce, no oro (el oro se reserva para la Casa).

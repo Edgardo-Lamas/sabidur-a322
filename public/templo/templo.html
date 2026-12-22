@@ -101,6 +101,7 @@ setTimeout(function(){
   <button class="btn" id="b-top">Vista Aérea</button>
   <button class="btn" id="b-hek">Interior Hekal</button>
   <button class="btn" id="b-deb">Interior Debir</button>
+  <button class="btn" id="b-arc">El Arca</button>
   <button class="btn" id="b-col">Las Columnas</button>
   <button class="btn" id="b-mar">Mar de Bronce</button>
   <button class="btn" id="b-drone">▶ Vuelo Dron</button>
@@ -114,6 +115,8 @@ setTimeout(function(){
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -438,20 +441,6 @@ const texFrieze = makeCanvas(1024, 256, (c) => {
   rosette(128); sphinxRelief(384); rosette(640); sphinxRelief(896);
 });
 
-// Cabellera de los querubines colosales: mechones ondulados grabados en el oro
-const texHair = makeCanvas(256, 256, (c) => {
-  c.fillStyle = '#8F6C26'; c.fillRect(0, 0, 256, 256);
-  for (let x = -20; x < 276; x += 22) {
-    c.strokeStyle = '#6B4E16'; c.lineWidth = 7;
-    c.beginPath(); c.moveTo(x, -10);
-    c.bezierCurveTo(x + 14, 70, x - 14, 170, x + 8, 266); c.stroke();
-    c.strokeStyle = '#B08A38'; c.lineWidth = 2.5;
-    c.beginPath(); c.moveTo(x + 5, -10);
-    c.bezierCurveTo(x + 19, 70, x - 9, 170, x + 13, 266); c.stroke();
-  }
-});
-
-
 // Techo artesonado: vigas de cedro + rosetas de oro en cada casetón
 const texCeiling = makeCanvas(512, 512, (c) => {
   c.fillStyle = '#4E301B'; c.fillRect(0,0,512,512);
@@ -556,7 +545,6 @@ M.frieze4    = M.frieze2.clone();
 M.frieze4.map = texFrieze.clone();
 M.frieze4.map.needsUpdate = true;
 M.frieze4.map.repeat.set(4, 1);
-M.goldHair   = new THREE.MeshStandardMaterial({ map: texHair, roughness: 0.58, metalness: 0.82, emissive: new THREE.Color(0x241600), emissiveIntensity: 0.3 });
 M.ceil       = new THREE.MeshStandardMaterial({ map: texCeiling, roughness: 0.8, metalness: 0.15, envMapIntensity: 0.2 });
 M.ceil.map.repeat.set(2.5, 5.25);
 M.floorTiles = new THREE.MeshStandardMaterial({ map: texFloor, roughness: 0.28, metalness: 0.5, envMapIntensity: 0.55 });
@@ -568,97 +556,10 @@ M.rosStrip.map.repeat.set(1, 6);
 M.band.map.repeat.set(14, 1);
 // Variante de piso con baldosas cuadradas para el Debir (20×20)
 M.floorTiles2 = M.floorTiles.clone();
+M.floorTiles2.roughness = 0.62; // la luz del Debir se reflejaba como un farol detrás del Arca
 M.floorTiles2.map = texFloor.clone();
 M.floorTiles2.map.needsUpdate = true;
 M.floorTiles2.map.repeat.set(2.5, 2.5);
-
-// Rostro sereno de los querubines colosales — v2 pintado con VOLUMEN, como
-// rostro esculpido y batido en oro (la v1 de líneas crudas parecía dibujo).
-// Todo se modela con sombras difusas (shadowBlur), sin trazos de contorno.
-// En la esfera de three.js, u=0.25 mira hacia +z (el frente del querubín).
-const texFace = makeCanvas(1024, 512, (c) => {
-  const cx = 256;
-  c.fillStyle = '#B18434'; c.fillRect(0, 0, 1024, 512);
-  // volumen general del rostro: más luz al frente, penumbra a los lados
-  const rg = c.createRadialGradient(cx, 258, 26, cx, 268, 215);
-  rg.addColorStop(0, '#CDA249'); rg.addColorStop(0.55, '#BC9139'); rg.addColorStop(1, '#9C742C');
-  c.fillStyle = rg; c.fillRect(cx - 230, 30, 460, 460);
-  // forma difusa: se dibuja fuera del lienzo y solo se ve su sombra blureada
-  function soft(color, blur, path) {
-    c.save(); c.shadowColor = color; c.shadowBlur = blur;
-    c.shadowOffsetX = 2000; c.translate(-2000, 0);
-    path(); c.fill(); c.restore();
-  }
-  const DK = (a) => `rgba(74,50,12,${a})`, LT = (a) => `rgba(240,214,142,${a})`;
-  [-1, 1].forEach(s => {
-    const ex = cx + s*63, ey = 240;
-    // cuenca del ojo (sombra amplia bajo el arco de la ceja)
-    soft(DK(0.5), 22, () => { c.beginPath(); c.ellipse(ex, ey + 2, 45, 28, 0, 0, Math.PI*2); });
-    // párpado superior carnoso que recibe la luz
-    soft(LT(0.6), 9, () => { c.beginPath();
-      c.ellipse(ex + s*2, ey - 6, 33, 12, s*0.12, 0, Math.PI*2); });
-    // ranura del ojo entornado (única línea firme, apenas blureada)
-    soft(DK(0.9), 3, () => { c.beginPath();
-      c.moveTo(ex - s*34, ey + 7);
-      c.quadraticCurveTo(ex, ey + 14, ex + s*36, ey + 2);
-      c.quadraticCurveTo(ex + s*44, ey - 1, ex + s*46, ey - 4); // rabillo
-      c.quadraticCurveTo(ex + s*44, ey + 3, ex + s*34, ey + 10);
-      c.quadraticCurveTo(ex, ey + 19, ex - s*34, ey + 10);
-      c.closePath(); });
-    // sombra de pestañas bajo la ranura
-    soft(DK(0.35), 6, () => { c.beginPath();
-      c.ellipse(ex + s*4, ey + 16, 28, 6, -s*0.08, 0, Math.PI*2); });
-    // ceja: cordón en relieve (sombra debajo + luz encima)
-    soft(DK(0.65), 7, () => { c.beginPath();
-      c.moveTo(ex - s*40, ey - 22);
-      c.quadraticCurveTo(ex + s*2, ey - 40, ex + s*46, ey - 18);
-      c.quadraticCurveTo(ex + s*2, ey - 32, ex - s*40, ey - 16);
-      c.closePath(); });
-    soft(LT(0.75), 5, () => { c.beginPath();
-      c.moveTo(ex - s*38, ey - 27);
-      c.quadraticCurveTo(ex + s*2, ey - 45, ex + s*44, ey - 23);
-      c.quadraticCurveTo(ex + s*2, ey - 38, ex - s*38, ey - 22);
-      c.closePath(); });
-    // pómulo iluminado
-    soft(LT(0.4), 26, () => { c.beginPath();
-      c.ellipse(ex + s*14, ey + 62, 34, 22, s*0.25, 0, Math.PI*2); });
-    // flanco de la nariz
-    soft(DK(0.4), 12, () => { c.beginPath();
-      c.moveTo(cx + s*12, 246); c.quadraticCurveTo(cx + s*15, 280, cx + s*21, 303);
-      c.quadraticCurveTo(cx + s*13, 302, cx + s*8, 296);
-      c.quadraticCurveTo(cx + s*6, 270, cx + s*7, 246); c.closePath(); });
-    // aleta de la nariz
-    soft(DK(0.65), 5, () => { c.beginPath();
-      c.ellipse(cx + s*17, 306, 8, 5.5, s*0.5, 0, Math.PI*2); });
-  });
-  // caballete iluminado de la nariz
-  soft(LT(0.5), 8, () => { c.beginPath();
-    c.moveTo(cx - 5, 244); c.lineTo(cx + 5, 244);
-    c.lineTo(cx + 6, 300); c.lineTo(cx - 6, 300); c.closePath(); });
-  // surco nasolabial y filtrum
-  soft(DK(0.35), 5, () => { c.beginPath();
-    c.moveTo(cx - 4, 314); c.lineTo(cx + 4, 314);
-    c.lineTo(cx + 3, 328); c.lineTo(cx - 3, 328); c.closePath(); });
-  // boca: labio superior en sombra, comisuras suaves
-  soft(DK(0.75), 5, () => { c.beginPath();
-    c.moveTo(cx - 31, 336);
-    c.quadraticCurveTo(cx - 10, 330, cx, 333);
-    c.quadraticCurveTo(cx + 10, 330, cx + 31, 336);
-    c.quadraticCurveTo(cx, 347, cx - 31, 336); c.closePath(); });
-  [-1, 1].forEach(s => soft(DK(0.5), 5, () => { c.beginPath();
-    c.ellipse(cx + s*32, 337, 5, 4, 0, 0, Math.PI*2); }));
-  // labio inferior que recibe la luz + sombra del mentón
-  soft(LT(0.65), 8, () => { c.beginPath();
-    c.ellipse(cx, 352, 20, 8.5, 0, 0, Math.PI*2); });
-  soft(DK(0.4), 10, () => { c.beginPath();
-    c.ellipse(cx, 370, 22, 7, 0, 0, Math.PI*2); });
-  // mentón iluminado
-  soft(LT(0.35), 14, () => { c.beginPath();
-    c.ellipse(cx, 392, 26, 16, 0, 0, Math.PI*2); });
-});
-M.goldFace = M.goldArk.clone();
-M.goldFace.map = texFace;
-M.goldFace.color.set(0xFFFFFF); // el mapa ya trae el tono del oro
 
 // Banda de guilloche a escala del Arca (la de la pared repite 14 veces)
 M.bandArk = M.band.clone();
@@ -687,7 +588,7 @@ backLight.position.set(-40, 45, -140); scene.add(backLight);
 // glow1 = Shekinah sobre el Arca · glow2/glow3 = luz ámbar pareja del Hekal
 // Tono ámbar profundo (bronce de la referencia, no amarillo claro)
 const glow1 = new THREE.PointLight(0xFFDCA0, 36, 25, 2);
-glow1.position.set(0, 13.5, -20); scene.add(glow1);
+glow1.position.set(0, 20, -14.5); scene.add(glow1);
 const glow2 = new THREE.PointLight(0xFFCE8E, 16, 45, 2);
 glow2.position.set(0, 13, 18); scene.add(glow2);
 const glow3 = new THREE.PointLight(0xFFCE8E, 14, 45, 2);
@@ -720,7 +621,7 @@ const INFO = {
   HEKAL: { title:'El Lugar Santo (הֵיכָל — Hekal)', body:'Sala de 40×20×30 codos (≈18.4×9.2×13.8 m). Las paredes de cedro del Líbano estaban totalmente laminadas de oro de Parvaim (2 Crónicas 3:6), un oro de calidad excepcional cuya región de origen no se ha identificado con certeza. El piso de ciprés también cubría de oro. Aquí el sacerdote servía a diario: incienso cada mañana y tarde, panes renovados cada sábado, lámparas encendidas continuamente.', ref:'1 Reyes 6:17,21 · 2 Crónicas 3:5-6 · Hebreos 9:6'},
   ULAM:  { title:'El Vestíbulo (אוּלָם — Ulam)', body:'Pórtico de 20 codos de ancho y 10 de profundidad. La altura es el principal debate textual: 1 Reyes 6:3 no la especifica; 2 Crónicas 3:4 da 120 codos, pero manuscritos de la LXX y la Peshitta leen 20 codos. Josefo (Ant. VIII.3.2) confirma 120 codos, pero la mayoría de los comentaristas modernos prefieren 30 codos (igual que el edificio principal). Este modelo usa 30 codos, la interpretación más conservadora arquitectónicamente.', ref:'1 Reyes 6:3 · 2 Crónicas 3:4 · Josefo, Ant. VIII.3.2'},
   ARK:   { title:'El Arca del Pacto (אֲרוֹן הַבְּרִית)', body:'2.5×1.5×1.5 codos de madera de acacia recubierta de oro por dentro y por fuera. Contenía las dos tablas de la Ley, la vara de Aarón y una vasija de maná. El propiciatorio (kapporeth) con sus dos querubines de oro era el "trono de la misericordia" donde Dios se encontraba con Israel. Pablo usa el mismo término griego (ἱλαστήριον) para describir a Cristo en Romanos 3:25: Él es el nuevo propiciatorio.', ref:'Éxodo 25:10-22 · Hebreos 9:4-5 · Romanos 3:25'},
-  CHERUB:{ title:'Los Querubines Colosales', body:'Dos figuras de madera de olivo (ets shemen) de 10 codos de altura (≈4.6 m), recubiertas de oro. La Escritura no describe su forma: da la medida, el material y las alas — estaban de pie sobre sus pies y sus rostros miraban hacia la casa (2 Cr 3:13). El ala externa (5 codos) tocaba la pared lateral; la interna se unía con la del compañero en el centro, sobre el Arca (1 R 6:27). Ezequiel, que contempló querubines, les atribuye rostro de hombre y de león (Ez 41:18-19). El cuerpo de león de esta reconstrucción sigue la iconografía del período; el rostro humano sereno, a Ezequiel.', ref:'1 Reyes 6:23-28 · 2 Crónicas 3:10-13 · Ezequiel 41:18-19'},
+  CHERUB:{ title:'Los Querubines Colosales', body:'Dos figuras de madera de olivo (ets shemen) de 10 codos de altura (≈4.6 m), recubiertas de oro. La Escritura no describe su forma: da la medida, el material y las alas — estaban de pie sobre sus pies y sus rostros miraban hacia la casa (2 Cr 3:13). El ala externa (5 codos) tocaba la pared lateral; la interna se unía con la del compañero en el centro, sobre el Arca (1 R 6:27). Esta reconstrucción toma los 10 codos hasta la punta de las alas en alto, y los representa con forma humana, túnica y dos alas: Ezequiel dice de los seres que vio, y que luego reconoce como querubines, que «había en ellos semejanza de hombre» (Ez 1:5; 10:20).', ref:'1 Reyes 6:23-28 · 2 Crónicas 3:10-13 · Ezequiel 1:5; 10:20'},
   JACHIN:{ title:'Columna Jaquín — יָכִין ("Él Establecerá")', body:'Columna sur, bronce hueco (4 dedos de espesor). Altura del fuste: 18 codos (≈8.3 m). Circunferencia: 12 codos → diámetro ≈ 3.82 codos. El capitel en forma de lirio medía 5 codos, decorado con 200 granadas de bronce. Fundida en el llano del Jordán por Hiram de Tiro. El nombre proclama la promesa de Dios: "Él establecerá el trono de David para siempre."', ref:'1 Reyes 7:15-22 · 2 Crónicas 3:15-17 · 2 Samuel 7:16'},
   BOAZ:  { title:'Columna Boaz — בֹּעַז ("En Él Hay Fortaleza")', body:'Columna norte, idéntica en construcción a Jaquín. Juntas proclamaban: "En Él hay fortaleza — Él establecerá." Ambas eran huecas, fundidas en una pieza. Algunos comentaristas las vinculan con los pilares de nube y fuego que acompañaron al pueblo en el desierto, columnas que hacían visible la presencia de Dios en el camino.', ref:'1 Reyes 7:21 · Éxodo 13:21 · Salmo 46:1 · Jeremías 52:21'},
   ALT_B: { title:'El Altar de Bronce — El Lugar del Sacrificio', body:'20×20×10 codos (≈9.2×9.2×4.6 m). Primer punto de contacto entre el adorador y Dios. Sin pasar por el altar no había acceso al templo. La rejilla de bronce sobre la superficie permitía que la sangre y la grasa de los holocaustos escurrieran. Toda la economía sacrificial del AT era tipo de la obra de Cristo: "Sin derramamiento de sangre no hay remisión" (He. 9:22). Juan lo reconoció: "El Cordero de Dios que quita el pecado del mundo."', ref:'2 Crónicas 4:1 · Levítico 1:3 · Hebreos 9:22 · Juan 1:29'},
@@ -1036,117 +937,40 @@ const HEK_BAYS = [[-5.3, 5.6], [2, 7], [10, 7], [18, 7], [26, 7]]; // [centro z,
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
-// FASE 1.2 — QUERUBINES MEJORADOS (cuerpo orgánico de esfinge)
+// FASE 1.2 — QUERUBINES COLOSALES (1 R 6:23-28 · 2 Cr 3:10-13)
+// Figura humana con túnica y dos alas, de pie. Los 10 codos de alto (1 R 6:26)
+// se toman hasta la punta del ala en alto; el cuerpo mide 6,4. El modelo
+// (querubin.glb) viene a escala 1 unidad = 1 codo, mira a +z (oriente, «hacia
+// la casa») y mide 9,7 codos de punta a punta: con los centros en x=±4,85 las
+// alas interiores se tocan sobre el Arca y las exteriores llegan a la pared.
+// El ala que sube es la de +x: el del otro lado va espejado.
 // ══════════════════════════════════════════════════════════════════════════════
-function makeCherub(side) {
-  // Querubín de pie sobre sus pies, rostro hacia la casa (oriente, +z) — 2 Cr 3:13.
-  // Un ala toca la pared, la otra se junta con la del compañero sobre el Arca (1 R 6:27).
-  const g = new THREE.Group();
-  const GA = M.goldArk;
-  const mesh = (geo, x, y, z) => { const m = new THREE.Mesh(geo, GA); m.position.set(x, y, z); g.add(m); return m; };
-
-  // ── Cuerpo de león de pie
-  const torso = mesh(new THREE.CapsuleGeometry(1.0, 2.4, 6, 12), 0, 3.55, -0.2);
-  torso.rotation.x = Math.PI/2;
-  torso.scale.set(1.0, 1.0, 0.92);
-  const chest = mesh(new THREE.SphereGeometry(1.06, 14, 12), 0, 3.85, 1.15);
-  chest.scale.set(0.95, 1.05, 0.9);
-  const rump = mesh(new THREE.SphereGeometry(0.95, 12, 10), 0, 3.45, -1.7);
-  rump.scale.set(0.95, 1.0, 0.85);
-  [-1, 1].forEach(s => {
-    const haunch = mesh(new THREE.SphereGeometry(0.78, 10, 10), s*0.62, 2.9, -1.75);
-    haunch.scale.set(0.55, 1.15, 1.05);
+const CH_X = 4.85, CH_Z = -20, CH_Y = 5.5; // el piso elevado del Debir termina en y=5.5
+// La sombra de los pliegues y las plumas viene horneada en el color de vértice
+M.goldCherub = M.goldArk.clone();
+M.goldCherub.vertexColors = true;
+M.goldCherub.roughness = 0.46; // satinado: oro sobrio, sin destellos que tapen el rostro
+M.goldCherub.side = THREE.DoubleSide;
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const cherubLoader = new GLTFLoader();
+cherubLoader.setDRACOLoader(dracoLoader);
+cherubLoader.load('/templo/querubin.glb', (gltf) => {
+  [-1, 1].forEach(side => {
+    const g = gltf.scene.clone(); // comparte la geometría entre los dos
+    g.traverse(o => { if (o.isMesh) o.material = M.goldCherub; });
+    g.position.set(side*CH_X, CH_Y, CH_Z);
+    g.scale.x = side;
+    scene.add(g);
   });
-
-  // ── Patas con garras
-  [-1, 1].forEach(s => {
-    mesh(new THREE.CylinderGeometry(0.24, 0.3, 3.3, 8), s*0.62, 1.65, 1.35);
-    mesh(new THREE.BoxGeometry(0.55, 0.32, 0.85), s*0.62, 0.16, 1.5);
-    const thigh = mesh(new THREE.CylinderGeometry(0.3, 0.36, 1.6, 8), s*0.68, 2.0, -1.85);
-    thigh.rotation.x = 0.35;
-    mesh(new THREE.CylinderGeometry(0.2, 0.26, 1.4, 8), s*0.68, 0.7, -2.05);
-    mesh(new THREE.BoxGeometry(0.55, 0.32, 0.85), s*0.68, 0.16, -1.9);
-  });
-
-  // ── Cola sobre el anca
-  const tailPts = [
-    new THREE.Vector3(0, 3.6, -2.6),
-    new THREE.Vector3(0.3, 4.3, -3.0),
-    new THREE.Vector3(0.5, 5.1, -2.7),
-    new THREE.Vector3(0.35, 5.6, -2.3),
-  ];
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tailPts), 12, 0.11, 6), GA));
-
-  // ── Cuello y cabeza serena (estatua de oro, sin rasgos duros)
-  const neck = mesh(new THREE.CylinderGeometry(0.34, 0.5, 1.7, 10), 0, 5.6, 1.32);
-  neck.rotation.x = -0.1;
-  // Cabeza con rostro pintado (texFace: u=0.25 de la esfera mira al frente +z)
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 20), M.goldFace);
-  head.position.set(0, 6.65, 1.48);
-  head.scale.set(0.8, 1.0, 0.85);
-  g.add(head);
-  // Nariz: cono de 4 lados con una arista al frente como caballete (corta:
-  // la v1 de 0.36 llegaba hasta la barba y tapaba la boca pintada)
-  const nose = mesh(new THREE.ConeGeometry(0.09, 0.22, 4), 0, 6.62, 1.87);
-  nose.rotation.y = Math.PI/4;
-  nose.rotation.x = -0.28; // la base se recuesta contra la esfera
-  nose.scale.set(0.6, 1, 0.45);
-  // Cabellera sencilla que envuelve la cabeza y deja el óvalo del rostro a la
-  // vista (la Biblia no describe ningún tocado — el nemes egipcio se quitó)
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.54, 20, 16), M.goldHair);
-  hair.position.set(0, 6.7, 1.36);
-  hair.scale.set(0.9, 1.0, 0.85);
-  g.add(hair);
-
-  // ── Alas extendidas en ±x, silueta con plumas festoneadas extruida
-  function wing(dirX) {
-    const sh = new THREE.Shape();
-    sh.moveTo(0, 0);
-    sh.quadraticCurveTo(1.2, 1.05, 2.6, 1.35);
-    sh.quadraticCurveTo(4.1, 1.6, 5.0, 2.15);
-    sh.quadraticCurveTo(4.55, 1.25, 4.15, 1.0);
-    sh.quadraticCurveTo(3.7, 0.15, 3.1, 0.28);
-    sh.quadraticCurveTo(2.6, -0.42, 1.95, -0.28);
-    sh.quadraticCurveTo(1.4, -0.85, 0.75, -0.6);
-    sh.quadraticCurveTo(0.3, -0.5, 0, -0.35);
-    sh.closePath();
-    const w = new THREE.Mesh(
-      new THREE.ExtrudeGeometry(sh, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.06, bevelSegments: 2 }), GA);
-    // Capa interior de plumas
-    const sh2 = new THREE.Shape();
-    sh2.moveTo(0.2, 0.15);
-    sh2.quadraticCurveTo(1.3, 0.9, 2.5, 1.05);
-    sh2.quadraticCurveTo(3.4, 1.15, 4.0, 1.3);
-    sh2.quadraticCurveTo(3.3, 0.45, 2.7, 0.5);
-    sh2.quadraticCurveTo(2.0, 0.0, 1.35, 0.12);
-    sh2.quadraticCurveTo(0.8, -0.25, 0.2, 0.15);
-    sh2.closePath();
-    const w2 = new THREE.Mesh(new THREE.ExtrudeGeometry(sh2, { depth: 0.1, bevelEnabled: false }), GA);
-    w2.position.z = 0.18;
-    const wg = new THREE.Group();
-    wg.add(w); wg.add(w2);
-    // Envergadura: 5 codos por ala (1 R 6:24). La escala se pasa por ala:
-    // la interior llega JUSTO al centro (se tocan sobre el Arca) y la exterior
-    // llega JUSTO a la pared (1 R 6:27).
-    return wg;
-  }
-  function placeWing(w, dirX, s) { w.scale.set(dirX < 0 ? -s : s, s, 1); return w; }
-  const shoulderY = 4.7;
-  const wOut = placeWing(wing(side), side, 0.62);   // hacia la pared
-  const wIn  = placeWing(wing(-side), -side, 0.70); // hacia el centro
-  wOut.position.set(side*0.55, shoulderY, 0.1);
-  wOut.rotation.set(0, -side*0.12, side*0.10);
-  wIn.position.set(-side*0.55, shoulderY, 0.1);
-  wIn.rotation.set(0, side*0.12, -side*0.10);
-  g.add(wOut); g.add(wIn);
-
-  g.scale.set(1.32, 1.32, 1.32);
-  g.userData = INFO.CHERUB; IXS.push(g); scene.add(g);
-  return g;
-}
-// El piso elevado del Debir termina en y=5.5: los querubines pisan sobre él
-makeCherub(-1).position.set(-5, 5.5, -20);
-makeCherub( 1).position.set( 5, 5.5, -20);
+}, undefined, (e) => console.error('No se pudo cargar querubin.glb', e));
+// Zonas de información: cajas invisibles, no la malla (110.000 caras por
+// figura harían pesado cada movimiento del mouse)
+[-1, 1].forEach(side => {
+  hov(1.9, 6.4, 1.7, side*CH_X, CH_Y + 3.2, CH_Z, INFO.CHERUB);
+  hov(4.8, 4.6, 0.6, side*(CH_X + 2.4), CH_Y + 7.6, CH_Z - 0.9, INFO.CHERUB); // ala exterior
+  hov(4.8, 2.8, 0.6, side*(CH_X - 2.4), CH_Y + 6.1, CH_Z - 0.9, INFO.CHERUB); // ala interior
+});
 
 // ── ARCA DEL PACTO (Éx 25:10-22) — cofre con cornisa (zer), patas, anillos,
 //    varas que permanecían puestas (1 R 8:8) y propiciatorio con sus dos
@@ -1181,31 +1005,24 @@ makeCherub( 1).position.set( 5, 5.5, -20);
   });
   // Propiciatorio (kapporeth)
   mk(new THREE.BoxGeometry(3.75, 0.24, 2.25), 0, 2.32, 0);
-  // Querubines del propiciatorio: arrodillados, inclinados hacia el centro,
-  // alas en alto que casi se tocan cubriendo el propiciatorio (Éx 25:20)
-  const wsh = new THREE.Shape();
-  wsh.moveTo(0, 0);
-  wsh.quadraticCurveTo(-0.05, 0.45, 0.35, 0.95);
-  wsh.quadraticCurveTo(0.62, 1.25, 0.95, 1.12);
-  wsh.quadraticCurveTo(0.6, 0.78, 0.38, 0.42);
-  wsh.quadraticCurveTo(0.2, 0.15, 0, 0);
-  wsh.closePath();
-  const wingGeo = new THREE.ExtrudeGeometry(wsh, { depth: 0.05, bevelEnabled: false });
-  [-1, 1].forEach(s => {
-    const body = mk(new THREE.CapsuleGeometry(0.17, 0.4, 4, 10), s*1.3, 2.82, 0);
-    body.rotation.z = s*0.35; // inclinado hacia el propiciatorio
-    mk(new THREE.BoxGeometry(0.46, 0.16, 0.52), s*1.34, 2.5, 0); // rodillas
-    const hd = mk(new THREE.SphereGeometry(0.14, 10, 10), s*1.12, 3.22, 0);
-    hd.scale.set(0.85, 1, 0.9); // cabeza inclinada mirando al centro
-    [-0.12, 0.12].forEach(z => {
-      const w = new THREE.Mesh(wingGeo, GA);
-      w.position.set(s*1.26, 2.95, z - 0.025);
-      w.scale.x = -s;                 // el ala asciende hacia el centro
-      w.rotation.y = (z < 0 ? -1 : 1) * s * 0.28; // leve apertura de las dos alas
-      g.add(w);
+  // Querubines del propiciatorio (Éx 25:18-20): uno en cada extremo, los rostros
+  // enfrentados y vueltos hacia el propiciatorio, las alas extendidas por encima.
+  // El modelo mide 1 de largo, con el origen en la punta de las alas: los dos se
+  // ponen en el centro y las alas se tocan solas.
+  cherubLoader.load('/templo/querubin-arca.glb', (gltf) => {
+    [-1, 1].forEach(s => {
+      const q = gltf.scene.clone();
+      q.traverse(o => { if (o.isMesh) o.material = M.goldCherub; });
+      q.position.set(0, 2.44, 0);
+      q.rotation.y = -s*Math.PI/2;
+      q.scale.setScalar(1.8);
+      g.add(q);
     });
-  });
+  }, undefined, (e) => console.error('No se pudo cargar querubin-arca.glb', e));
 
+  // Las piezas de arriba están dibujadas a 1,5: así el Arca queda en su medida
+  // de 2,5 x 1,5 x 1,5 codos (Éx 25:10)
+  g.scale.setScalar(1/1.5);
   g.position.set(0, 5.5, -20); // apoyada sobre el piso elevado del Debir
   g.userData = INFO.ARK; IXS.push(g); scene.add(g);
 })();
@@ -1809,7 +1626,8 @@ const CAMS={
   ext: {p:[155,115,205], t:[0,16,55]},
   top: {p:[0,340,55],    t:[0,0,55]},
   hek: {p:[0,13,28],    t:[0,9,-6]},
-  deb: {p:[7.8,16,-11], t:[-2,10,-22]},
+  deb: {p:[1.6,13.2,-10.2], t:[0,9.8,-20]},
+  arc: {p:[1.5,8.7,-15.9], t:[0,7.1,-20]},
   col: {p:[0,42,96],    t:[0,15,45]},
   mar: {p:[62,26,102],  t:[SX,6,SZ]},
 };
@@ -1826,6 +1644,7 @@ document.getElementById('b-ext').onclick=()=>goTo('ext');
 document.getElementById('b-top').onclick=()=>goTo('top');
 document.getElementById('b-hek').onclick=()=>goTo('hek');
 document.getElementById('b-deb').onclick=()=>goTo('deb');
+document.getElementById('b-arc').onclick=()=>goTo('arc');
 document.getElementById('b-col').onclick=()=>goTo('col');
 document.getElementById('b-mar').onclick=()=>goTo('mar');
 
