@@ -46,6 +46,7 @@ const TeologiaBasica      = lazy(() => import('./pages/TeologiaBasica'));
 const TeologiaBasicaTema  = lazy(() => import('./pages/TeologiaBasicaTema'));
 const Esquemas            = lazy(() => import('./pages/Esquemas'));
 const TemploSalomon       = lazy(() => import('./pages/TemploSalomon'));
+const TemploHerodes       = lazy(() => import('./pages/TemploHerodes'));
 const PresentacionViewer  = lazy(() => import('./pages/PresentacionViewer'));
 const GrandesTemas        = lazy(() => import('./pages/GrandesTemas'));
 const EstudiosLibros      = lazy(() => import('./pages/EstudiosLibros'));
@@ -127,6 +128,8 @@ const websiteSchema = {
 function SpurgeonGlobal() {
   const { pathname } = useLocation();
   if (pathname === '/panel') return null;
+  // En el celular tapaba el botón «Siguiente» del recorrido
+  if (/^\/esquemas\/templo-herodes\/?$/.test(pathname)) return null;
   return (
     <Suspense fallback={null}>
       <ChatSpurgeon />
@@ -187,6 +190,7 @@ function App() {
                 <Route path="/teologia-basica/:slug" element={<TeologiaBasicaTema />} />
                 <Route path="/esquemas" element={<Esquemas />} />
                 <Route path="/esquemas/templo-salomon" element={<TemploSalomon />} />
+                <Route path="/esquemas/templo-herodes" element={<TemploHerodes />} />
                 <Route path="/esquemas/presentacion/:slug" element={<PresentacionViewer />} />
                 <Route path="/teologia-sistematica" element={<Navigate to="/esquemas" replace />} />
                 <Route path="/grandes-temas" element={<GrandesTemas />} />

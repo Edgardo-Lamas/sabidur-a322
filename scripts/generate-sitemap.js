@@ -66,6 +66,8 @@ ${urlBlock('/predicaciones', '0.9', 'weekly')}
 
   <!-- Teología -->
 ${urlBlock('/esquemas', '0.8')}
+${urlBlock('/esquemas/templo-salomon', '0.8')}
+${urlBlock('/esquemas/templo-herodes', '0.8')}
 ${urlBlock('/teologia-basica', '0.8')}
 
   <!-- Estudios -->

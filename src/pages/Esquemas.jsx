@@ -518,6 +518,60 @@ const Esquemas = () => {
                                 </div>
                             </motion.article>
 
+                            {/* Card: Templo de Herodes */}
+                            <motion.article
+                                whileHover={{ y: -4 }}
+                                className="bg-white border border-sabiduria-gray/10 rounded-sm overflow-hidden flex flex-col shadow-sm hover:shadow-md transition-all"
+                            >
+                                <div className="h-48 bg-[#050301] overflow-hidden">
+                                    <img
+                                        src="/img/templo-herodes-og.jpg"
+                                        alt="El Templo de Herodes en 3D, con sus atrios y Jerusalén al fondo"
+                                        width="1200" height="630" loading="lazy"
+                                        className="w-full h-full object-cover"
+                                    />
+                                </div>
+                                <div className="p-6 flex-grow flex flex-col justify-between">
+                                    <div>
+                                        <span className="text-xs font-bold uppercase tracking-wider text-sabiduria-gold block mb-2">
+                                            Arqueología Bíblica · Three.js
+                                        </span>
+                                        <h3 className="text-xl font-serif text-sabiduria-navy font-bold mb-3">
+                                            Templo de Herodes en 3D
+                                        </h3>
+                                        <p className="text-sabiduria-gray text-sm leading-relaxed mb-4">
+                                            Un recorrido por doce escenas del Nuevo Testamento, de Zacarías a Pablo, en el lugar donde ocurrieron. También se puede explorar libremente. Modelo basado en la Mishná (Middot), Josefo y la arqueología del monte.
+                                        </p>
+                                        <div className="flex flex-wrap gap-1.5 mb-5">
+                                            {['Recorrido NT', 'Atrio de las Mujeres', 'Pórtico de Salomón', 'El Velo', 'La Antonia'].map(tag => (
+                                                <span key={tag} className="text-[10px] font-semibold uppercase tracking-wider text-sabiduria-gold/80 bg-sabiduria-gold/8 border border-sabiduria-gold/15 px-2 py-0.5 rounded-full">
+                                                    {tag}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <Link
+                                            to="/esquemas/templo-herodes"
+                                            className="flex-1 inline-flex items-center justify-center gap-2 bg-sabiduria-navy text-white text-sm font-semibold px-4 py-2.5 rounded-sm hover:bg-sabiduria-navy/90 transition-colors"
+                                        >
+                                            <Box size={14} />
+                                            Recorrer en 3D
+                                        </Link>
+                                        <a
+                                            href="/templo-herodes/templo.html"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1.5 text-sabiduria-gray hover:text-sabiduria-navy text-xs font-medium transition-colors border border-sabiduria-gray/20 hover:border-sabiduria-navy/30 px-3 py-2.5 rounded-sm"
+                                            title="Abrir en pantalla completa"
+                                        >
+                                            <ExternalLink size={13} />
+                                            Pantalla completa
+                                        </a>
+                                    </div>
+                                </div>
+                            </motion.article>
+
                             {/* Card: Próximamente */}
                             <div className="bg-white/40 border border-dashed border-sabiduria-gray/20 rounded-sm p-8 flex flex-col items-center justify-center text-center">
                                 <Box size={40} className="text-sabiduria-gray/30 mb-4" />
