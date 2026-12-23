@@ -37,6 +37,34 @@ canvas{display:block}
 #loading p{color:#6a5a30;font-size:10px;letter-spacing:2px;margin-top:10px}
 .lbar{width:200px;height:1px;background:rgba(212,175,55,.1);margin-top:24px;overflow:hidden}
 .lbar::after{content:'';display:block;height:100%;background:#D4AF37;animation:ld 2.2s ease-in-out forwards}
+/* ── Recorrido por el Nuevo Testamento ── */
+body.end #controls,body.end #legend,body.end #hint,body.intro #controls,body.intro #legend,body.intro #hint,body.tour #controls,body.tour #legend,body.tour #hint{display:none}
+#intro,#fin,#tour{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:25;width:min(620px,calc(100vw - 24px));background:rgba(5,3,1,.84);border:1px solid rgba(212,175,55,.4);border-radius:4px;color:#e6d8b4}
+body.intro #intro,body.end #fin,body.tour #tour{display:block}
+#intro,#fin{padding:20px;text-align:center}
+#intro p,#fin p{font-size:15px;line-height:1.6;margin-bottom:16px}
+.tb{background:none;border:1px solid rgba(212,175,55,.5);color:#E3C25A;font-family:inherit;font-size:14px;min-height:44px;padding:8px 16px;border-radius:3px;cursor:pointer}
+.tb:hover{background:rgba(212,175,55,.14)}
+.tb.main{background:#D4AF37;color:#1a1204;border-color:#D4AF37}
+.tb.main:hover{background:#E8C75A}
+.tb:focus-visible,.dot:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.tb:disabled{opacity:.35;cursor:default}
+#intro .row,#fin .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#t-head{display:flex;align-items:center;gap:8px;padding:10px 10px 0 18px}
+#t-head h2{flex:1;font-size:18px;font-weight:normal;color:#E3C25A;line-height:1.3}
+#t-head .tb{border:0;padding:4px 10px;font-size:13px}
+#t-body{padding:6px 18px 0;transition:opacity .5s}
+#t-body p{font-size:15px;line-height:1.6}
+#t-ref{color:#E3C25A;font-style:italic}
+#t-body #t-note{font-size:13px;color:#b8a070;margin-top:4px}
+#tour.fly #t-body{opacity:0}
+#tour.min #t-body{display:none}
+#t-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 18px 14px}
+#t-mid{display:flex;flex-direction:column;align-items:center;font-size:12px;color:#b8a070}
+.dot{width:24px;height:24px;background:none;border:0;cursor:pointer;padding:7px}
+.dot::before{content:'';display:block;width:10px;height:10px;border-radius:50%;border:1px solid #D4AF37}
+.dot[aria-current=step]::before{background:#D4AF37}
+@media(max-width:600px){#tour,#intro,#fin{bottom:calc(10px + env(safe-area-inset-bottom))}#t-body p{font-size:14px;line-height:1.5}#t-nav{padding:6px 12px 12px;flex-wrap:wrap}#t-mid{order:-1;width:100%}.tb{padding:8px 12px}body.tour #header .sub,body.tour #header .brand{display:none}body.tour #tooltip{top:64px;max-height:34vh;width:min(310px,calc(100vw - 24px))}}
 @keyframes ld{from{width:0}to{width:100%}}
 </style>
 </head>
@@ -93,7 +121,24 @@ setTimeout(function(){
   <div class="li"><div class="ls" style="background:#B87333"></div><span class="ll">Bronce</span></div>
 </div>
 
+<div id="intro">
+  <p>Recorré el templo por los lugares donde ocurrieron las escenas del Nuevo Testamento, o caminalo a tu manera.</p>
+  <div class="row"><button class="tb main" id="i-tour">Recorrido por el Nuevo Testamento</button><button class="tb" id="i-free">Explorar libremente</button></div>
+</div>
+
+<div id="fin">
+  <p>Aquí termina el recorrido. De aquel templo quedan hoy en pie los muros que sostenían la explanada.</p>
+  <div class="row"><button class="tb main" id="e-again">Volver a empezar</button><button class="tb" id="e-free">Explorar libremente</button></div>
+</div>
+
+<section id="tour" aria-label="Recorrido por el Nuevo Testamento">
+  <div id="t-head"><h2 id="t-title"></h2><button class="tb" id="t-min" aria-expanded="true">Ocultar</button><button class="tb" id="t-exit">Salir</button></div>
+  <div id="t-body" aria-live="polite"><p><span id="t-text"></span> <span id="t-ref"></span></p><p id="t-note"></p></div>
+  <div id="t-nav"><button class="tb" id="t-prev">‹ Anterior</button><div id="t-mid"><div id="t-dots"></div><span id="t-count"></span></div><button class="tb main" id="t-next">Siguiente ›</button></div>
+</section>
+
 <div id="controls">
+  <button class="btn" id="b-tour">Recorrido NT</button>
   <button class="btn" id="b-ext">El Monte</button>
   <button class="btn" id="b-top">Vista Aérea</button>
   <button class="btn" id="b-san">El Santuario</button>
@@ -1415,6 +1460,107 @@ bDrone.addEventListener('click', () => {
   bDrone.classList.add('active'); bDrone.textContent = '■ Detener Dron';
 });
 
+// ── RECORRIDO POR EL NUEVO TESTAMENTO ─────────────────────────────────────────
+// p/t: cámara y mira (coordenadas de Three.js). out: puntos por los que se SALE de la
+// escena, de adentro hacia afuera; para entrar se recorren al revés, así la cámara pasa
+// por las puertas o por arriba y no atraviesa los muros. note: qué dice el texto del lugar
+// y qué es deducción.
+const OLIV = [30, terrainH(-30, 1120) + 9, 1120];
+const SANTO_OUT = [[0,30,72],[0,46,112],[0,120,230]]; // por la puerta, sobre el altar y arriba
+const TOUR = [
+  { title:'El anuncio a Zacarías', ref:'Lucas 1:8-22',
+    text:'A Zacarías le tocó en suerte entrar a ofrecer el incienso mientras el pueblo oraba afuera. Un ángel se le apareció de pie, a la derecha de este altar, y le anunció el nacimiento de Juan.',
+    note:'', p:[-2.5,26.2,39], t:[0,24.6,22], out:SANTO_OUT },
+  { title:'Simeón y Ana', ref:'Lucas 2:22-38',
+    text:'María y José trajeron al niño para presentarlo al Señor. Simeón lo tomó en sus brazos y bendijo a Dios: «Han visto mis ojos tu salvación». Ana, profetisa y viuda, hablaba del niño a todos los que esperaban la redención en Jerusalén.',
+    note:'Lucas no dice en qué parte del templo fue. Según la Mishná, las madres se presentaban para su purificación en la Puerta de Nicanor, la del fondo.', p:[0,10.5,262], t:[0,22,152], out:[[0,95,256]] },
+  { title:'Jesús a los doce años', ref:'Lucas 2:41-50',
+    text:'Después de tres días, José y María lo hallaron en el templo, sentado en medio de los doctores de la ley, oyéndolos y preguntándoles. «¿No sabíais que en los negocios de mi Padre me es necesario estar?»',
+    note:'Lucas no precisa el lugar. El Talmud cuenta que en sábados y fiestas el tribunal se sentaba en esta terraza.', p:[-93,11,304], t:[-72,18,190], out:[[-125,85,310]] },
+  { title:'La tentación en el pináculo', ref:'Mateo 4:5-7',
+    text:'El diablo llevó a Jesús al pináculo del templo y le dijo: «Si eres Hijo de Dios, échate abajo». Jesús respondió: «Escrito está también: No tentarás al Señor tu Dios».',
+    note:'La tradición lo ubica en esta esquina, la más alta sobre el valle del Cedrón; el evangelio no dice cuál era.', p:[-650,74,345], t:[-450,5,415], out:[[-585,130,280]] },
+  { title:'Los cambistas', ref:'Mateo 21:12-13',
+    text:'Jesús echó fuera a los que vendían y compraban en el templo, y volcó las mesas de los cambistas: «Mi casa, casa de oración será llamada; mas vosotros la habéis hecho cueva de ladrones».',
+    note:'Muchos los ubican aquí, junto a la Stoa Real; los evangelios no lo precisan. Juan 2:13-17 cuenta una escena semejante al comienzo del ministerio.', p:[-470,5,110], t:[-560,16,20], out:[[-460,110,120]] },
+  { title:'«Yo soy la luz del mundo»', ref:'Juan 8:12-20',
+    text:'«El que me sigue, no andará en tinieblas, sino que tendrá la luz de la vida». Jesús habló estas palabras «en el lugar de las ofrendas, enseñando en el templo».',
+    note:'Según la Mishná, en la fiesta de los Tabernáculos se encendían en este atrio cuatro grandes candelabros.', p:[-56,10,206], t:[15,34,230], out:[[-45,95,215]] },
+  { title:'En el Pórtico de Salomón', ref:'Juan 10:22-39',
+    text:'Era invierno, la fiesta de la dedicación, y Jesús andaba por este pórtico. Lo rodearon para preguntarle si era el Cristo, y en su respuesta dijo: «Yo y el Padre uno somos». Entonces tomaron piedras para apedrearlo.',
+    note:'', p:[0,5,347.5], t:[150,9,358.4], out:[[0,14,318],[0,110,300]] },
+  { title:'La ofrenda de la viuda', ref:'Marcos 12:41-44',
+    text:'Jesús se sentó delante del arca de la ofrenda y miraba cómo el pueblo echaba dinero. Muchos ricos echaban mucho; una viuda pobre echó dos blancas, todo lo que tenía.',
+    note:'La Mishná cuenta trece arcas; el evangelio no dice frente a cuál se sentó.', p:[42,10,224], t:[66,8.5,206], out:[[30,80,228]] },
+  { title:'«No quedará piedra sobre piedra»', ref:'Marcos 13:1-4',
+    text:'Al salir del templo, un discípulo se admiró de sus piedras y edificios, y Jesús le anunció que todo sería derribado. Más tarde se sentó en este monte, frente al templo, y cuatro discípulos le preguntaron cuándo sería.',
+    note:'', p:OLIV, t:[0,-110,60], out:[[20,240,980]] },
+  { title:'El velo rasgado', ref:'Mateo 27:50-51; Hebreos 10:19-20',
+    text:'Cuando Jesús murió, «el velo del templo se rasgó en dos, de arriba abajo». Hebreos dice que por su sangre tenemos libertad para entrar en el Lugar Santísimo.',
+    note:'Se muestra entero, como estaba hasta ese día. Mateo no aclara cuál de los velos era; Hebreos 10 apunta a éste, el de adentro.', p:[0,27,47], t:[0,30.5,12], out:SANTO_OUT },
+  { title:'El cojo de la puerta la Hermosa', ref:'Hechos 3:1-11',
+    text:'Un hombre cojo de nacimiento pidió limosna a Pedro y a Juan. Pedro le dijo: «No tengo plata ni oro, pero lo que tengo te doy; en el nombre de Jesucristo de Nazaret, levántate y anda». Y entró con ellos en el templo, saltando y alabando a Dios.',
+    note:'Muchos identifican esta puerta con la Hermosa; otros piensan en la de Nicanor.', p:[-14,5,336], t:[0,19,296], out:[[-10,75,322]] },
+  { title:'El arresto de Pablo', ref:'Hechos 21:27-40',
+    text:'Lo acusaron de haber metido a un griego en el templo, lo arrastraron afuera y procuraban matarlo. Los soldados corrieron a rescatarlo y lo llevaron a la fortaleza. Desde estas gradas, Pablo pidió hablar al pueblo.',
+    note:'', p:[285,6,-108], t:[368,22,-150], out:[[275,95,-90]] },
+];
+const $ = id => document.getElementById(id), tourEl = $('tour');
+const calmo = matchMedia('(prefers-reduced-motion: reduce)');
+let tourI = -1, flight = null;
+const V3 = a => new THREE.Vector3(...a);
+const lookQ = (() => { const m = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0); return (from, to) => new THREE.Quaternion().setFromRotationMatrix(m.lookAt(from, to, up)); })();
+function mode(m) { document.body.classList.remove('intro', 'tour', 'end'); if (m) document.body.classList.add(m); }
+TOUR.forEach((s, i) => { const b = document.createElement('button'); b.className = 'dot'; b.setAttribute('aria-label', (i + 1) + '. ' + s.title); b.onclick = () => scene_(i); $('t-dots').append(b); });
+function scene_(i) {
+  if (i < 0 || i >= TOUR.length || i === tourI) return;
+  const s = TOUR[i], prev = tourI;
+  mode('tour'); tourI = i;
+  $('t-title').textContent = s.title; $('t-text').textContent = s.text; $('t-ref').textContent = s.ref;
+  $('t-note').textContent = s.note; $('t-note').hidden = !s.note;
+  $('t-count').textContent = (i + 1) + ' de ' + TOUR.length;
+  $('t-prev').disabled = i === 0; $('t-next').textContent = i === TOUR.length - 1 ? 'Terminar' : 'Siguiente ›';
+  [...$('t-dots').children].forEach((d, k) => k === i ? d.setAttribute('aria-current', 'step') : d.removeAttribute('aria-current'));
+  flyTo(s, prev);
+}
+function flyTo(s, prev) {
+  const c = camera.position, dentro = Math.abs(c.x) < 10 && c.z < 60 && c.z > -10 && c.y > Y_S && c.y < Y_C;
+  const salida = dentro ? SANTO_OUT : prev >= 0 && !flight ? TOUR[prev].out : [];
+  stopDrone(); camAnim = null;
+  const entrada = s.out.slice().reverse(), p = V3(s.p), t = V3(s.t);
+  if (calmo.matches) { flight = null; camera.position.copy(p); orbit.target.copy(t); orbit.enabled = true; orbit.update(); tourEl.classList.remove('fly'); return; }
+  const curve = new THREE.CatmullRomCurve3([c.clone(), ...salida.map(V3), ...entrada.map(V3), p], false, 'centripetal');
+  const alto = curve.getPointAt(.5);
+  flight = { curve, t, q0: camera.quaternion.clone(), q1: lookQ(alto, t), q2: lookQ(p, t), k: 0, dur: Math.min(7, Math.max(3.5, curve.getLength()/170)) };
+  orbit.enabled = false; tourEl.classList.add('fly');
+}
+function fly(dt) {
+  flight.k = Math.min(1, flight.k + dt/flight.dur);
+  const a = flight.k*flight.k*(3 - 2*flight.k);
+  flight.curve.getPointAt(a, camera.position);
+  // giro en dos tramos: primero se orienta hacia el destino desde lo alto, después se acomoda
+  if (a < .5) camera.quaternion.slerpQuaternions(flight.q0, flight.q1, sstep(0, .5, a));
+  else camera.quaternion.slerpQuaternions(flight.q1, flight.q2, sstep(.5, 1, a));
+  if (flight.k >= 1) { orbit.target.copy(flight.t); flight = null; orbit.enabled = true; tourEl.classList.remove('fly'); }
+}
+function endTour() { // cierre: la cámara se aleja hasta ver todo el monte
+  const prev = tourI; tourI = -1; mode('end'); flyTo({ p: CAMS.ext.p, t: CAMS.ext.t, out: [] }, prev); $('e-again').focus({ preventScroll: true });
+}
+function exitTour() {
+  if (flight) { orbit.target.copy(camera.position).add(new THREE.Vector3(0, 0, -30).applyQuaternion(camera.quaternion)); flight = null; orbit.enabled = true; }
+  tourI = -1; tourEl.classList.remove('fly'); mode('');
+}
+$('i-tour').onclick = $('b-tour').onclick = () => scene_(0);
+$('e-again').onclick = () => scene_(0);
+$('i-free').onclick = () => mode('');
+$('e-free').onclick = exitTour;
+$('t-exit').onclick = exitTour;
+$('t-prev').onclick = () => scene_(tourI - 1);
+$('t-next').onclick = () => tourI === TOUR.length - 1 ? endTour() : scene_(tourI + 1);
+$('t-min').onclick = () => { const m = tourEl.classList.toggle('min'); $('t-min').textContent = m ? 'Mostrar' : 'Ocultar'; $('t-min').setAttribute('aria-expanded', String(!m)); };
+addEventListener('keydown', e => { if (tourI < 0) return; if (e.key === 'ArrowRight') scene_(tourI + 1); else if (e.key === 'ArrowLeft') scene_(tourI - 1); else if (e.key === 'Escape') exitTour(); });
+if (!location.hash) mode('intro');
+
 // ── LOOP ──────────────────────────────────────────────────────────────────────
 const clock = new THREE.Clock();
 const perf = { n: 0, sum: 0, last: 0 };
@@ -1460,7 +1606,7 @@ function animate() {
     orbit.target.set(-40, 40, 70); camera.lookAt(orbit.target);
     if (droneT >= 1) stopDrone();
   }
-  orbit.update();
+  if (flight) fly(Math.min(.1, t - tPrev)); else orbit.update();
   penumbra(Math.min(.1, t - tPrev)); tPrev = t;
   composer.render();
   if (perf.n < 120) { // los primeros 120 cuadros miden la máquina
