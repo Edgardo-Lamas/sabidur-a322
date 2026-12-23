@@ -1576,9 +1576,26 @@ function penumbra(dt) {
 }
 let tPrev = 0;
 const ease = t => t < .5 ? 2*t*t : -1 + (4 - 2*t)*t;
+// ── DESCANSO — baja el ritmo cuando nadie mueve la cámara ─────────────────────
+// A pleno mientras hay movimiento; a los 3 s quietos, 10 cuadros por segundo (alcanza para
+// el fuego y el humo); al minuto, 2. Cualquier toque lo despierta en el cuadro siguiente.
+const RITMO = { activo: performance.now(), ultimo: 0 };
+const despertar = () => { RITMO.activo = performance.now(); };
+for (const ev of ['pointerdown', 'wheel', 'touchstart', 'keydown', 'resize']) addEventListener(ev, despertar, { capture: true, passive: true });
+document.addEventListener('visibilitychange', despertar);
+orbit.addEventListener('change', despertar); // también cubre la inercia al soltar
+function descansa() {
+  const now = performance.now();
+  if (flight || camAnim || droneActive || perf.n < 120) RITMO.activo = now;
+  const quieto = now - RITMO.activo, cada = quieto < 3000 ? 0 : quieto < 60000 ? 100 : 500;
+  if (now - RITMO.ultimo < cada - 8) return true;
+  RITMO.ultimo = now; return false;
+}
+
 function animate() {
   requestAnimationFrame(animate);
   if (document.hidden) return; // no renderizar en segundo plano
+  if (descansa()) return;
   const t = clock.getElapsedTime();
 
   lampFlames.forEach(f => { const s = 1 + Math.sin(t*9 + f.userData.ph)*.18; f.scale.set(1, s, 1); });
