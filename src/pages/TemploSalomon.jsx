@@ -8,6 +8,7 @@ const TemploSalomon = () => {
             <SEO
                 title="Templo de Salomón en 3D — Arqueología Bíblica"
                 description="Recorrido interactivo en 3D del Templo de Salomón (Monte Moríah, s. X a.C.). Explora el Debir, el Hekal, las columnas Jaquín y Boaz, el Mar de Bronce y más, con referencias bíblicas en cada elemento."
+                image="/img/templo-salomon-og.jpg"
                 url="/esquemas/templo-salomon"
             />
 

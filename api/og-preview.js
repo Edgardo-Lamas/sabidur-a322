@@ -65,7 +65,7 @@ const SECTIONS = {
   '/estudios-libros':  { title: 'Estudios de Libros',   desc: 'Estudios expositivos libro por libro, siguiendo el desarrollo argumental del texto bíblico.' },
   '/predicaciones':    { title: 'Predicaciones',        desc: 'Biblioteca de predicaciones expositivas en audio, organizadas por libro, tema y escuela bíblica.' },
   '/esquemas':         { title: 'Esquemas Visuales',    desc: 'Mapas conceptuales, líneas de tiempo interactivas y arqueología bíblica en 3D.' },
-  '/esquemas/templo-salomon': { title: 'Templo de Salomón en 3D', desc: 'Recorrido interactivo en 3D del Templo de Salomón, con referencias bíblicas en cada elemento.' },
+  '/esquemas/templo-salomon': { title: 'Templo de Salomón en 3D', desc: 'Recorrido interactivo en 3D del Templo de Salomón, con referencias bíblicas en cada elemento.', image: 'img/templo-salomon-og.jpg' },
   '/esquemas/templo-herodes': { title: 'Templo de Herodes en 3D', desc: 'Recorrido interactivo en 3D del templo que conoció Jesús: doce escenas del Nuevo Testamento, de Zacarías a Pablo, en el lugar donde ocurrieron, y exploración libre de los atrios, el santuario y la Fortaleza Antonia.', image: 'img/templo-herodes-og.jpg' },
   '/devocionales':     { title: 'Devocionales',         desc: 'Devocionales diarios para alimentar el alma con la Palabra de Dios.' },
   '/adolescentes':     { title: 'Juventud',             desc: 'Recursos, historias y juegos bíblicos para adolescentes.' },

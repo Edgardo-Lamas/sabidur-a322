@@ -466,16 +466,13 @@ const Esquemas = () => {
                                 whileHover={{ y: -4 }}
                                 className="bg-white border border-sabiduria-gray/10 rounded-sm overflow-hidden flex flex-col shadow-sm hover:shadow-md transition-all"
                             >
-                                <div className="h-48 bg-[#050301] flex items-center justify-center relative overflow-hidden">
-                                    <div className="absolute inset-0" style={{
-                                        background: 'radial-gradient(ellipse at 40% 60%, rgba(212,175,55,0.12) 0%, rgba(5,3,1,0) 70%)'
-                                    }} />
-                                    <div className="text-center relative z-10">
-                                        <Box size={52} className="mx-auto mb-3" style={{ color: '#D4AF37', opacity: 0.85 }} />
-                                        <span style={{ color: '#6a5a30', fontSize: '10px', letterSpacing: '3px', textTransform: 'uppercase' }}>
-                                            S. X a.C. · Monte Moríah
-                                        </span>
-                                    </div>
+                                <div className="h-48 bg-[#050301] overflow-hidden">
+                                    <img
+                                        src="/img/templo-salomon-og.jpg"
+                                        alt="El Templo de Salomón en 3D, con las columnas Jaquín y Boaz, el altar y el Mar de Bronce"
+                                        width="1200" height="630" loading="lazy"
+                                        className="w-full h-full object-cover"
+                                    />
                                 </div>
                                 <div className="p-6 flex-grow flex flex-col justify-between">
                                     <div>
